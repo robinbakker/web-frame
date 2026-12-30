@@ -35,11 +35,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "electron": "^45.6.1",
+    "@types/node": "^26.6.12",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
   },
   "prettier": {
     "semi": true,
@@ -48,6 +48,6 @@
     "printWidth": 120
   },
   "optionalDependencies": {
-    "playwright": "^1.65.2"
+    "playwright": "^1.66.1"
   }
 }
