@@ -25,6 +25,11 @@ export interface RenderPolicy {
   origins: readonly string[];
 }
 
+/** Frame This loads its background through /img. A weather icon (/img/owm) is optional. */
+export function isDisplayBackground(url: string): boolean {
+  return /^\/img\/(art|artic|url)\//.test(new URL(url).pathname);
+}
+
 export interface CaptureOptions {
   policy?: RenderPolicy;
 }

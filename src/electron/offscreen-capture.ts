@@ -12,7 +12,7 @@ import { BrowserWindow, session } from 'electron';
 import type { Session } from 'electron';
 import { writeFile, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { assertCapturableUrl, PageStatusError, type CaptureOptions } from '../content-url.js';
+import { assertCapturableUrl, isDisplayBackground, PageStatusError, type CaptureOptions } from '../content-url.js';
 import { loadEnv } from '../env.js';
 
 export interface OffscreenCaptureOptions extends CaptureOptions {
@@ -83,6 +83,7 @@ export async function captureOffscreen(
 
   // The page on screen and its HTTP status (-1 when it didn't come over HTTP). A meta refresh or a script
   // may replace the first page, so this is checked just before the capture.
+  let backgroundFailed = false;
   let mainDocument = { status: -1, url };
   win.webContents.on('did-navigate', (_event, navigatedUrl, httpResponseCode) => {
     mainDocument = { status: httpResponseCode, url: navigatedUrl };
@@ -130,8 +131,16 @@ export async function captureOffscreen(
       const requestDone = ({ id }: { id: number }) => {
         if (pending.delete(id)) waitForIdle();
       };
-      webRequest.onCompleted(requestDone);
-      webRequest.onErrorOccurred(requestDone);
+      const isBackground = (details: Electron.OnCompletedListenerDetails | Electron.OnErrorOccurredListenerDetails) =>
+        policy && details.webContentsId === contentsId && details.resourceType === 'image' && isDisplayBackground(details.url);
+      webRequest.onCompleted((details) => {
+        if (details.statusCode >= 400 && isBackground(details)) backgroundFailed = true;
+        requestDone(details);
+      });
+      webRequest.onErrorOccurred((details) => {
+        if (isBackground(details)) backgroundFailed = true;
+        requestDone(details);
+      });
 
       win.webContents.on('did-finish-load', () => {
         loaded = true;
@@ -158,6 +167,7 @@ export async function captureOffscreen(
 
     if (mainDocument.status >= 400) throw new PageStatusError(mainDocument.status, mainDocument.url);
 
+    if (backgroundFailed) throw new Error('Frame This background failed to load');
     const image = await win.webContents.capturePage({
       x: 0,
       y: 0,

@@ -65,6 +65,8 @@ These are only reasons to render. Art Mode checks, the image-unchanged skip and 
 
 **When the display page fails:** the bridge never captures a page that answers HTTP 400 or above, so the TV keeps its last image. On `401`, `403`, `404` or `410` (an expired signature, say), it fetches the config once more and, if `displayUrl` changed, renders again with the new link. Otherwise it tries again on the next tick. So an error page must keep its error status, however it looks: with `200`, it would end up on the TV.
 
+The display returns an uncached 503 when artwork is unavailable. Even after an HTTP 200 page, the bridge skips capture if its background image (`/img/art/`, `/img/artic/` or `/img/url/`) fails in transit or answers HTTP 400 or above. Weather icons are optional.
+
 How Frame This picks `refreshAfter` (the shortest applies):
 
 | On the screen | refreshAfter |

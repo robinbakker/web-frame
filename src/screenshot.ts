@@ -19,7 +19,7 @@ import { createServer, type AddressInfo, type Server } from 'node:net';
 import { dirname, extname, join } from 'path';
 import { createHash } from 'crypto';
 import { getDataDir, loadEnv } from './env.js';
-import { assertCapturableUrl, PageStatusError, type CaptureOptions, type RenderPolicy } from './content-url.js';
+import { assertCapturableUrl, isDisplayBackground, PageStatusError, type CaptureOptions, type RenderPolicy } from './content-url.js';
 
 /**
  * page.route never sees redirect hops: Chromium follows a redirect without asking it. So with a policy,
@@ -187,6 +187,17 @@ export async function screenshotUrl(
 
     // The response of the page on screen. A meta refresh or a script may replace the first page, so this is
     // checked just before the capture, not when goto returns.
+    let backgroundFailed = false;
+    if (policy) {
+      page.on('requestfailed', (request) => {
+        if (request.resourceType() === 'image' && isDisplayBackground(request.url())) backgroundFailed = true;
+      });
+      page.on('response', (response) => {
+        if (response.status() >= 400 && response.request().resourceType() === 'image' && isDisplayBackground(response.url())) {
+          backgroundFailed = true;
+        }
+      });
+    }
     let mainDocument: PageResponse | undefined;
     page.on('response', (response) => {
       const request = response.request();
@@ -198,6 +209,7 @@ export async function screenshotUrl(
     if (mainDocument && mainDocument.status() >= 400) {
       throw new PageStatusError(mainDocument.status(), mainDocument.url());
     }
+    if (backgroundFailed) throw new Error('Frame This background failed to load');
     await page.screenshot({ path: outputPath, type: 'png', fullPage: false });
   } finally {
     await browser.close();

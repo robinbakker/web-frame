@@ -48,6 +48,15 @@ async function verify(isElectron) {
     } else if (path === '/redirect') {
       res.writeHead(302, { Location: `${lanUrl}/via-redirect` });
       res.end();
+    } else if (path === '/@test/art' || path === '/@test/disconnected') {
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      const src = path === '/@test/art' ? '/img/art/test/failed' : '/img/artic/test/disconnected';
+      res.end(`<!doctype html><body style="background-image:url(${src})">Artwork title</body>`);
+    } else if (path === '/img/art/test/failed') {
+      res.writeHead(502);
+      res.end('Image unavailable');
+    } else if (path === '/img/artic/test/disconnected') {
+      req.socket.destroy();
     } else if (path === '/@test/missing') {
       // A 404 page with a body, which renders like any other page
       res.writeHead(404, { 'Content-Type': 'text/html' });
@@ -57,7 +66,7 @@ async function verify(isElectron) {
       res.end('<!doctype html><meta http-equiv="refresh" content="0;url=/@test/found"><h1>Moved</h1>');
     } else if (path === '/@test/found') {
       res.writeHead(200, { 'Content-Type': 'text/html' });
-      res.end('<!doctype html><h1>Found</h1>');
+      res.end('<!doctype html><h1>Found</h1><img src="/img/owm/missing/4x.png">');
     } else if (path === '/allowed.png') {
       res.writeHead(200, { 'Content-Type': 'image/png' });
       res.end(png);
@@ -99,6 +108,11 @@ async function verify(isElectron) {
     }
     assert.ok(!hits.includes('frame-this /js-ran'), 'the page script did not run');
     assert.deepEqual(hits.filter((hit) => hit.startsWith('lan ')), [], 'nothing reached the "LAN" server');
+
+    for (const page of ['art', 'disconnected']) {
+      await assert.rejects(capture(`${origin}/@test/${page}`, output, settings, { policy }), /background failed to load/);
+      assert.deepEqual(await readFile(output), image, 'the previous capture is intact');
+    }
 
     const missing = join(root, 'missing.png');
     await assert.rejects(capture(`${origin}/@test/missing?exp=1&sig=test`, missing, settings, { policy }), {
