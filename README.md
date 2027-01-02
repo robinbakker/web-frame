@@ -111,7 +111,7 @@ The container starts both the scheduler and the admin UI by default (http://loca
 
 **Linux permissions:** the container runs as UID/GID 1000. Ensure `.env`, `output/`, and the token volume are writable by that user so settings saves and image generation work. The Synology Compose files repair these permissions automatically at startup.
 
-Keep `seccomp_profile.json` alongside the Compose file when its entry is enabled in Compose. It is the [Playwright v1.64.1 sandbox profile](https://github.com/microsoft/playwright/blob/v1.64.1/utils/docker/seccomp_profile.json). Sandboxed browser startup requires host support for unprivileged user namespaces.
+Keep `seccomp_profile.json` alongside the Compose file when its entry is enabled in Compose. See [third-party notices](THIRD_PARTY_NOTICES.md) for the Playwright sandbox profile's source. Sandboxed browser startup requires host support for unprivileged user namespaces.
 
 The Compose files run the container locked down: `no-new-privileges`, a read-only filesystem apart from the volumes and an in-memory `/tmp`, and as few Linux capabilities as possible. The app itself always runs as `node` without any. `docker-compose.yml` keeps only `SYS_CHROOT`, so the seccomp profile allows Chromium's sandbox. The Synology files start as root to repair folder permissions, so they keep the few capabilities that step, the switch to `node` and stopping the container need; the comments in those files list them. Keep these settings if you write your own Compose file, and never mount the Docker socket into this container.
 
@@ -283,6 +283,8 @@ npx tsx src/cli.ts cleanup --keep 5   # delete old uploads (keeps 5)
 npx tsx src/cli.ts scheduler          # run on SCHEDULE_INTERVAL loop
 npx tsx src/cli.ts serve --port 3000  # start admin UI on port 3000
 ```
+
+After upgrading Playwright, run `npm run update:seccomp` to refresh the Docker profile and its attribution if the profile changed. It uses the exact version in `package-lock.json`. To check without writing files, run `npm run update:seccomp -- --check` (exits nonzero on a mismatch).
 
 </details>
 

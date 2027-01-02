@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.3] - 2027-01-02
+
+- Image background load fix. Sometimes a background from Frame This was just black because loading the image failed silently. 
+- Added npm script to update the `seccomp_profile.json` if needed after a Playwright package update.
+- Update packages
+
 ## [1.1.2] - 2026-12-03
 
 - Update packages
